@@ -1,0 +1,124 @@
+{
+  "simulation_create_success": {
+    "simulation_id": "PI_2284_r1",
+    "uid": "sim_abc123",
+    "model_id": "FESOM-2.5",
+    "workflow_system": "esm-tools",
+    "status": "running",
+    "created_at": "2025-10-07T12:00:00Z",
+    "attributes": {},
+    "locations": {},
+    "namelists": {},
+    "workflows": {}
+  },
+
+  "simulation_find_success": {
+    "results": [
+      {
+        "simulation_id": "PI_2284_r1",
+        "uid": "sim_abc123",
+        "status": "running",
+        "model_id": "FESOM-2.5",
+        "attributes": {
+          "realm": "ocean",
+          "resolution": "CORE2"
+        }
+      }
+    ],
+    "count": 1,
+    "page": 1,
+    "page_size": 50,
+    "total_pages": 1
+  },
+
+  "simulation_find_empty": {
+    "results": [],
+    "count": 0,
+    "page": 1,
+    "page_size": 50,
+    "total_pages": 0
+  },
+
+  "simulation_not_found": {
+    "detail": "Simulation with simulation_id 'UNKNOWN' not found",
+    "error_code": "SIMULATION_NOT_FOUND"
+  },
+
+  "validation_error_missing_field": {
+    "detail": [
+      {
+        "loc": ["body", "simulation_id"],
+        "msg": "field required",
+        "type": "value_error.missing"
+      }
+    ]
+  },
+
+  "validation_error_invalid_type": {
+    "detail": [
+      {
+        "loc": ["body", "model_id"],
+        "msg": "str type expected",
+        "type": "type_error.str"
+      }
+    ]
+  },
+
+  "conflict_error_duplicate": {
+    "detail": "Simulation with simulation_id 'PI_2284_r1' already exists",
+    "error_code": "DUPLICATE_SIMULATION"
+  },
+
+  "server_error": {
+    "detail": "Internal server error",
+    "error_code": "INTERNAL_ERROR"
+  },
+
+  "authentication_error": {
+    "detail": "Invalid or missing API key",
+    "error_code": "AUTHENTICATION_FAILED"
+  },
+
+  "location_create_success": {
+    "uid": "loc_xyz789",
+    "simulation_id": "PI_2284_r1",
+    "location_name": "experiment_local",
+    "physical_path": "/work/ab0246/a270077/PI_2284_r1",
+    "protocol": "file",
+    "metadata": {
+      "type": "experiment_root"
+    }
+  },
+
+  "file_register_success": {
+    "uid": "file_def456",
+    "path": "/work/ab0246/a270077/PI_2284_r1/outdata/fesom/output.nc",
+    "size_bytes": 1024000,
+    "content_type": "model_output",
+    "classification": "OUTPUT",
+    "component": "fesom"
+  },
+
+  "attribute_add_success": {
+    "simulation_id": "PI_2284_r1",
+    "key": "fingerprint_status",
+    "value": "completed"
+  },
+
+  "attributes_get_success": {
+    "attributes": {
+      "fingerprint_status": "completed",
+      "fingerprint_timestamp": "2025-10-07T12:00:00Z",
+      "fingerprint_file_count": "42",
+      "fingerprint_error_count": "0",
+      "realm": "ocean",
+      "resolution": "CORE2"
+    }
+  },
+
+  "health_check_success": {
+    "status": "ok",
+    "version": "0.0.3-alpha",
+    "uptime_seconds": 3600
+  }
+}

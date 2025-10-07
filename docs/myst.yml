@@ -1,0 +1,110 @@
+# MyST Markdown Configuration for Jupyter Book 2.x
+# Documentation: https://mystmd.org/guide/frontmatter
+# Migration from Jupyter Book 1.x to 2.x
+
+version: 1
+
+project:
+  # Book metadata
+  title: Snakemake Workflow Tellus Run Fingerprinting
+  subtitle: Automated workflow fingerprinting with Tellus integration
+  authors:
+    - name: Paul Gierz
+  github: https://github.com/pgierz/snakemake-workflow-tellus-run-fingerprint
+
+  # File exclusions
+  exclude:
+    - _build/**
+    - Thumbs.db
+    - .DS_Store
+    - "**.ipynb_checkpoints"
+
+  # Table of Contents Structure
+  # Migrated from _toc.yml
+  toc:
+    - file: index
+      title: Home
+
+    - title: Getting Started
+      children:
+        - file: guides/quick_start
+        - file: guides/installation
+        - file: guides/concepts
+
+    - title: Deployment Patterns
+      children:
+        - file: deployment/strategies
+          title: Pattern Comparison
+        - file: deployment/per_simulation
+          title: Per-Simulation (Recommended)
+        - file: deployment/snakedeploy
+          title: Module Composition
+
+    - title: User Guides
+      children:
+        - file: guides/workflow_watcher_interface
+          title: Watcher Interface
+        - file: guides/implementing_watchers
+          title: Implementing Custom Watchers
+        - file: guides/error_detection
+          title: Error Detection
+        - file: guides/tellus_quickstart
+          title: Tellus Quick Start
+        - file: guides/tellus_integration
+          title: Tellus Integration
+        - file: guides/tellus_usage
+          title: Tellus Usage Guide
+        - file: guides/tellus_troubleshooting
+          title: Tellus Troubleshooting
+        - file: guides/troubleshooting
+          title: Troubleshooting
+
+    - title: API Reference
+      children:
+        - file: api/workflow_watcher
+          title: WorkflowWatcher
+        - file: api/autodoc_workflow_watcher
+          title: WorkflowWatcher (Auto-generated)
+        - file: api/data_structures
+          title: Data Structures
+        - file: api/error_fingerprints
+          title: Error Fingerprints
+        - file: api/autodoc_error_fingerprints
+          title: Error Fingerprints (Auto-generated)
+        - file: api/autodoc_esm_tools_patterns
+          title: ESM-Tools Patterns (Auto-generated)
+        - file: api/autodoc_example_watcher
+          title: Example Watcher (Auto-generated)
+        - file: api/polling_daemon
+          title: Polling Daemon
+        - file: api/tellus_client
+          title: Tellus Client API
+
+    - title: Development
+      children:
+        - file: changelog
+          title: Changelog
+        - file: guides/contributing
+          title: Contributing
+        - file: maintenance/DOCUMENTATION_AUDIT_PROCESS
+          title: Documentation Audit Process
+        - file: maintenance/QUICK_AUDIT_CHECKLIST
+          title: Quick Audit Checklist
+        - file: maintenance/PRE_RELEASE_CHECKLIST
+          title: Pre-Release Checklist
+        - file: maintenance/ARCHITECTURAL_GAP_ANALYSIS
+          title: Architectural Gap Analysis
+
+site:
+  # HTML site settings
+  template: book-theme
+  title: Snakemake Workflow Tellus Run Fingerprinting
+
+  options:
+    logo: _static/logo.png
+    favicon: _static/favicon.ico
+    logo_text: Tellus Fingerprinting
+    footer: |
+      <p>
+      Part of the <a href="https://github.com/pgierz/tellus">Tellus</a> ecosystem.
+      </p>

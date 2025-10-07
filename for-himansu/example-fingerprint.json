@@ -1,0 +1,22 @@
+{
+  "base_folder": ".",
+  "context_lines": 2,
+  "error_fingerprints": [
+    {
+      "files": ["ifs.err", "ifs.out", "ifs.log"],
+      "error_regex": "^Error: .*&",
+      "error_meaning": "A generic error has occurred, I don't know anything else..."
+    },
+    {
+      "files": ["ifs.err", "ifs.out", "ifs.log"],
+      "error_regex": "^Disk quota exceeded",
+      "error_meaning": "Disk quota exceeded, please clean up"
+    },
+    {
+      "files": ["*.err", "*.out", "*.log"],
+      "error_regex": "slurmstepd.*error",
+      "error_meaning": "SLURM error detected in job execution",
+      "context_lines": 3
+    }
+  ]
+}

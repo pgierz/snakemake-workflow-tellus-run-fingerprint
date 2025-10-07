@@ -1,0 +1,366 @@
+"""
+Snakemake workflow for non-invasive workflow run fingerprinting.
+
+This workflow orchestrates the observation and fingerprinting of external
+workflow systems (esm-tools, autosubmit) and integrates with Tellus.
+
+Usage:
+    # Discover and start monitoring
+    snakemake --configfile config/config.yaml discover_all
+
+    # Poll status (run periodically via cron)
+    snakemake --configfile config/config.yaml poll_status_all
+
+    # Extract final fingerprints
+    snakemake --configfile config/config.yaml extract_all
+
+    # Continuous monitoring (runs indefinitely)
+    snakemake --configfile config/config.yaml monitor_continuous
+"""
+
+from pathlib import Path
+import sys
+
+# Add workflow modules to path
+workflow_dir = Path(workflow.basedir).parent
+sys.path.insert(0, str(workflow_dir))
+
+configfile: "config/config.yaml"
+
+
+# ============================================================================
+# Configuration and Constants
+# ============================================================================
+
+# Experiments to watch
+EXPERIMENTS = config.get("experiments", {})
+EXPERIMENT_IDS = list(EXPERIMENTS.keys())
+
+# Output directories
+FINGERPRINT_DIR = Path(config.get("output_dir", "fingerprints"))
+STATE_DIR = Path(config.get("state_dir", ".watcher_state"))
+LOG_DIR = Path(config.get("log_dir", "logs"))
+
+# Monitoring configuration
+POLL_INTERVAL = config.get("poll_interval_seconds", 300)  # 5 minutes default
+
+
+# ============================================================================
+# Target Rules
+# ============================================================================
+
+rule all:
+    """Default: extract fingerprints for all configured experiments."""
+    input:
+        expand(FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+               experiment_id=EXPERIMENT_IDS)
+
+
+rule discover_all:
+    """Discover all configured experiments."""
+    input:
+        expand(STATE_DIR / "{experiment_id}" / "discovered.flag",
+               experiment_id=EXPERIMENT_IDS)
+
+
+rule poll_status_all:
+    """Poll status for all monitored experiments."""
+    input:
+        expand(STATE_DIR / "{experiment_id}" / "status.json",
+               experiment_id=EXPERIMENT_IDS)
+
+
+rule extract_all:
+    """Extract fingerprints for all experiments."""
+    input:
+        expand(FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+               experiment_id=EXPERIMENT_IDS)
+
+
+rule monitor_continuous:
+    """
+    Continuous monitoring (intended to run as background service).
+
+    This triggers periodic polling via a checkpoint mechanism.
+    """
+    input:
+        expand(STATE_DIR / "{experiment_id}" / "monitoring.flag",
+               experiment_id=EXPERIMENT_IDS)
+
+
+# ============================================================================
+# Discovery Rules
+# ============================================================================
+
+rule discover_experiment:
+    """
+    Discover and validate an experiment.
+
+    This creates the watcher instance and performs initial discovery.
+    """
+    output:
+        flag=STATE_DIR / "{experiment_id}" / "discovered.flag",
+        config=STATE_DIR / "{experiment_id}" / "experiment_config.yaml",
+        phases=STATE_DIR / "{experiment_id}" / "phases.yaml",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+        experiment_config=lambda wildcards: EXPERIMENTS[wildcards.experiment_id],
+    log:
+        LOG_DIR / "{experiment_id}" / "discover.log"
+    script:
+        "scripts/discover_experiment.py"
+
+
+# ============================================================================
+# Monitoring Rules
+# ============================================================================
+
+rule start_monitoring:
+    """
+    Start monitoring an experiment.
+
+    Sets up log watchers, filesystem observers, etc.
+    """
+    input:
+        discovered=STATE_DIR / "{experiment_id}" / "discovered.flag",
+    output:
+        flag=STATE_DIR / "{experiment_id}" / "monitoring.flag",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+        experiment_config=lambda wildcards: EXPERIMENTS[wildcards.experiment_id],
+    log:
+        LOG_DIR / "{experiment_id}" / "start_monitoring.log"
+    script:
+        "scripts/start_monitoring.py"
+
+
+rule poll_status:
+    """
+    Poll current status of an experiment.
+
+    This is intended to be run periodically (e.g., via cron).
+    """
+    input:
+        monitoring=STATE_DIR / "{experiment_id}" / "monitoring.flag",
+    output:
+        status=STATE_DIR / "{experiment_id}" / "status.json",
+        timestamp=temp(STATE_DIR / "{experiment_id}" / "poll_timestamp.txt"),
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+        experiment_config=lambda wildcards: EXPERIMENTS[wildcards.experiment_id],
+    log:
+        LOG_DIR / "{experiment_id}" / "poll_status.log"
+    script:
+        "scripts/poll_status.py"
+
+
+checkpoint check_completion:
+    """
+    Checkpoint: Check if experiment has completed.
+
+    This enables dynamic workflow behavior based on experiment state.
+    """
+    input:
+        status=STATE_DIR / "{experiment_id}" / "status.json",
+    output:
+        completion_status=STATE_DIR / "{experiment_id}" / "completion_status.txt",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+    run:
+        import json
+
+        with open(input.status) as f:
+            status = json.load(f)
+
+        # Check if all phases are completed
+        phase_status = status.get("phase_status", {})
+        total_phases = sum(phase_status.values())
+        completed = phase_status.get("COMPLETED", 0)
+
+        is_complete = completed == total_phases and total_phases > 0
+
+        with open(output.completion_status, 'w') as f:
+            f.write("COMPLETED" if is_complete else "RUNNING")
+
+
+# ============================================================================
+# Fingerprint Extraction Rules
+# ============================================================================
+
+rule extract_fingerprint:
+    """
+    Extract final fingerprint from an experiment.
+
+    This should be run after the experiment has completed (or at any point
+    to get a snapshot).
+    """
+    input:
+        discovered=STATE_DIR / "{experiment_id}" / "discovered.flag",
+        # Optional: wait for completion
+        # completion=STATE_DIR / "{experiment_id}" / "completion_status.txt",
+    output:
+        fingerprint_yaml=FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+        fingerprint_json=FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.json",
+        summary=FINGERPRINT_DIR / "{experiment_id}" / "summary.txt",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+        experiment_config=lambda wildcards: EXPERIMENTS[wildcards.experiment_id],
+    log:
+        LOG_DIR / "{experiment_id}" / "extract_fingerprint.log"
+    script:
+        "scripts/extract_fingerprint.py"
+
+
+# ============================================================================
+# Tellus Integration Rules
+# ============================================================================
+
+rule register_with_tellus:
+    """
+    Register fingerprint with Tellus system.
+
+    This creates/updates SimulationEntity, LocationEntity, and WorkflowEntity
+    in the Tellus database.
+    """
+    input:
+        fingerprint=FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+    output:
+        tellus_id=FINGERPRINT_DIR / "{experiment_id}" / "tellus_simulation_id.txt",
+        registration_log=FINGERPRINT_DIR / "{experiment_id}" / "tellus_registration.json",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+        tellus_api_url=config.get("tellus_api_url", "http://localhost:8000"),
+    log:
+        LOG_DIR / "{experiment_id}" / "register_tellus.log"
+    script:
+        "scripts/register_with_tellus.py"
+
+
+rule update_tellus_files:
+    """
+    Update Tellus file catalog with observed files.
+
+    This uses the Tellus file tracking service to register all observed files.
+    """
+    input:
+        fingerprint=FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+        tellus_id=FINGERPRINT_DIR / "{experiment_id}" / "tellus_simulation_id.txt",
+    output:
+        file_catalog=FINGERPRINT_DIR / "{experiment_id}" / "tellus_files.json",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+        tellus_api_url=config.get("tellus_api_url", "http://localhost:8000"),
+    log:
+        LOG_DIR / "{experiment_id}" / "update_tellus_files.log"
+    script:
+        "scripts/update_tellus_files.py"
+
+
+# ============================================================================
+# Reporting Rules
+# ============================================================================
+
+rule generate_report:
+    """Generate human-readable report of fingerprinted experiment."""
+    input:
+        fingerprint=FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+    output:
+        report=FINGERPRINT_DIR / "{experiment_id}" / "report.html",
+    params:
+        experiment_id=lambda wildcards: wildcards.experiment_id,
+    script:
+        "scripts/generate_report.py"
+
+
+rule summary_all:
+    """Generate summary report for all experiments."""
+    input:
+        fingerprints=expand(FINGERPRINT_DIR / "{experiment_id}" / "fingerprint.yaml",
+                          experiment_id=EXPERIMENT_IDS),
+    output:
+        summary=FINGERPRINT_DIR / "all_experiments_summary.html",
+        stats=FINGERPRINT_DIR / "all_experiments_stats.json",
+    script:
+        "scripts/generate_summary.py"
+
+
+# ============================================================================
+# Utility Rules
+# ============================================================================
+
+rule clean_state:
+    """Clean state directory for a specific experiment."""
+    params:
+        experiment_id="{experiment_id}",
+    shell:
+        """
+        rm -rf {STATE_DIR}/{wildcards.experiment_id}
+        echo "Cleaned state for {wildcards.experiment_id}"
+        """
+
+
+rule clean_all_state:
+    """Clean all state directories."""
+    shell:
+        """
+        rm -rf {STATE_DIR}
+        echo "Cleaned all state"
+        """
+
+
+# ============================================================================
+# Periodic Monitoring (Advanced)
+# ============================================================================
+
+rule schedule_periodic_polling:
+    """
+    Generate crontab entry for periodic polling.
+
+    This creates a cron entry that runs the poll_status_all target periodically.
+    """
+    output:
+        crontab="config/polling_crontab.txt",
+    params:
+        poll_interval=POLL_INTERVAL,
+        workflow_dir=workflow_dir,
+    run:
+        import os
+
+        # Calculate cron schedule from seconds
+        if params.poll_interval < 60:
+            schedule = f"*/{params.poll_interval} * * * *"
+        elif params.poll_interval < 3600:
+            minutes = params.poll_interval // 60
+            schedule = f"*/{minutes} * * * *"
+        else:
+            hours = params.poll_interval // 3600
+            schedule = f"0 */{hours} * * *"
+
+        cron_command = f"cd {params.workflow_dir} && snakemake --configfile config/config.yaml poll_status_all"
+
+        crontab_content = f"""
+# Snakemake workflow fingerprinting - Periodic polling
+# Generated automatically - install with: crontab {output.crontab}
+
+{schedule} {cron_command}
+"""
+
+        with open(output.crontab, 'w') as f:
+            f.write(crontab_content.strip() + "\n")
+
+        print(f"Generated crontab entry: {output.crontab}")
+        print(f"Install with: crontab {output.crontab}")
+
+
+# ============================================================================
+# Include additional rule modules
+# ============================================================================
+
+# Include deployment rules for remote execution (snake-deploy)
+if config.get("enable_remote_deployment", False):
+    include: "rules/deployment.smk"
+
+# Include workflow-specific rules for different systems (optional)
+# Uncomment if you need system-specific handling beyond the WorkflowWatcher interface
+# include: "rules/esm_tools_specific.smk"
+# include: "rules/autosubmit_specific.smk"

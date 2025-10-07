@@ -1,0 +1,90 @@
+# Local Development Configuration Template
+#
+# Optimized for local testing and development
+# Features:
+#   - Auto-discovery enabled
+#   - SSL verification disabled (for self-signed certs)
+#   - Fail-fast error handling
+#   - Verbose logging
+#
+# Usage:
+#   cp config/config.yaml.local-dev config/config.yaml
+
+# ============================================================================
+# Experiment Configuration
+# ============================================================================
+
+experiments:
+  test_experiment:
+    workflow_system: "esm-tools"
+    path: "../test_experiment"  # Adjust to your test experiment
+    description: "Local development test"
+
+# ============================================================================
+# Core Settings
+# ============================================================================
+
+output_dir: "fingerprints"
+state_dir: ".watcher_state"
+log_dir: "logs"
+enable_remote_deployment: false
+
+# Poll frequently for quick feedback during development
+poll_interval_seconds: 60
+
+# ============================================================================
+# Tellus Integration - Local Development Settings
+# ============================================================================
+
+tellus:
+  # Enable Tellus for local testing
+  enabled: true
+
+  # Local Tellus server (default port)
+  server_url: "http://localhost:1968/api/v0a3"
+
+  authentication:
+    # Set your API key: export TELLUS_API_KEY="your-dev-key"
+    api_key_env_var: "TELLUS_API_KEY"
+
+  connection:
+    # Short timeout for fast feedback
+    timeout: 10
+
+    # Fewer retries during development
+    retry_attempts: 2
+    retry_delay: 0.5
+    retry_backoff: 2.0
+
+    # Allow self-signed certificates (local development only)
+    verify_ssl: false
+
+  discovery:
+    # Try to auto-discover local Tellus server
+    auto_discover: true
+    port_range: [1968, 2000]
+    discovery_timeout: 2
+
+  upload:
+    # Don't compress for easier debugging
+    compress_large_fingerprints: false
+    compression_threshold_mb: 10
+
+    # Keep fewer fingerprints during testing
+    fingerprint_history_limit: 5
+
+    # Always upload everything for consistency
+    upload_mode: "full"
+
+  error_handling:
+    # Fail immediately on errors (easier debugging)
+    fail_on_error: true
+
+    # Verbose logging
+    log_level: "DEBUG"
+
+    # Don't retry network errors (show them immediately)
+    retry_on_network_error: false
+
+    # Still save locally as backup
+    fallback_to_local: true

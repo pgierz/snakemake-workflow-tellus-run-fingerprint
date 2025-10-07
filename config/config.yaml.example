@@ -1,0 +1,205 @@
+# Example Configuration for Tellus Fingerprinting Workflow
+#
+# This is the RECOMMENDED schema (Version 2.0) for fingerprinting workflows.
+#
+# NOTE: The config/config.yaml template currently uses HSM archival schema.
+# For fingerprinting (per-simulation deployment), use THIS schema instead.
+#
+# Quick Start:
+#   1. Copy this file: cp config/config.yaml.example config/config.yaml
+#   2. Edit the experiments section with your experiment details
+#   3. Configure Tellus integration (optional)
+#   4. Run: snakemake discover_all
+
+# ============================================================================
+# Experiment Configuration (REQUIRED)
+# ============================================================================
+# Dictionary of experiments to monitor
+# Each experiment needs:
+#   - workflow_system: Type of workflow ("esm-tools" or "autosubmit")
+#   - path: Directory path to the experiment
+#   - description: Human-readable description (optional)
+
+experiments:
+  # Example: ESM-Tools experiment
+  PI_2284_r1:
+    workflow_system: "esm-tools"
+    path: ".."  # Parent directory (if deployed in experiment/.fingerprinting)
+    description: "Pre-industrial control run"
+
+  # Example: Another ESM-Tools experiment
+  # CMIP6_historical:
+  #   workflow_system: "esm-tools"
+  #   path: "/work/ab0246/a270077/experiments/CMIP6_historical"
+  #   description: "CMIP6 historical simulation"
+
+  # Example: Autosubmit experiment
+  # a001_test:
+  #   workflow_system: "autosubmit"
+  #   path: "/scratch/autosubmit/a001"
+  #   description: "Sensitivity test with Autosubmit"
+
+# ============================================================================
+# Core Workflow Settings (REQUIRED)
+# ============================================================================
+
+# Where to save fingerprint output files
+output_dir: "fingerprints"
+
+# Remote deployment flag - MUST be false (feature removed)
+enable_remote_deployment: false
+
+# ============================================================================
+# Optional Workflow Settings
+# ============================================================================
+
+# Where to store internal watcher state
+state_dir: ".watcher_state"
+
+# Where to save log files
+log_dir: "logs"
+
+# How often to poll experiments (in seconds)
+# Default: 300 (5 minutes)
+poll_interval_seconds: 300
+
+# ============================================================================
+# Tellus Integration (OPTIONAL)
+# ============================================================================
+# Configure integration with Tellus metadata management system
+#
+# To enable Tellus:
+#   1. Set enabled: true
+#   2. Provide server_url
+#   3. Set TELLUS_API_KEY environment variable
+
+tellus:
+  # --- Core Settings ---
+
+  # Master switch - enable Tellus integration
+  # Default: false
+  enabled: false
+
+  # Tellus API endpoint (required when enabled=true)
+  # Examples:
+  #   - Local development: "http://localhost:1968/api/v0a3"
+  #   - Production: "https://tellus.dkrz.de/api/v1"
+  # Default: "http://localhost:1968/api/v0a3"
+  server_url: "http://localhost:1968/api/v0a3"
+
+  # Alternative key for server URL (legacy support)
+  # Use server_url instead (this is for backward compatibility)
+  # api_url: "http://localhost:8000"
+
+  # --- Authentication ---
+  authentication:
+    # Name of environment variable containing API key
+    # Set this in your shell: export TELLUS_API_KEY="your-key-here"
+    # Default: "TELLUS_API_KEY"
+    api_key_env_var: "TELLUS_API_KEY"
+
+    # Direct API key (NOT RECOMMENDED - use environment variable instead)
+    # api_key: null
+
+  # --- Connection Behavior ---
+  connection:
+    # Request timeout in seconds
+    # Range: 1-300
+    # Default: 30
+    timeout: 30
+
+    # Maximum number of retry attempts for failed requests
+    # Range: 1-10
+    # Default: 3
+    retry_attempts: 3
+
+    # Initial delay before first retry (seconds)
+    # Subsequent retries use exponential backoff
+    # Range: 0.1-60.0
+    # Default: 1.0
+    retry_delay: 1.0
+
+    # Exponential backoff multiplier for retries
+    # retry_delay * (retry_backoff ^ attempt_number)
+    # Range: 1.0-10.0
+    # Default: 2.0
+    retry_backoff: 2.0
+
+    # Verify SSL certificates
+    # Set to false ONLY for local development with self-signed certs
+    # Default: true
+    verify_ssl: true
+
+  # --- Auto-Discovery (Advanced) ---
+  discovery:
+    # Automatically scan for Tellus server if server_url not provided
+    # Scans localhost ports in port_range
+    # Default: false
+    auto_discover: false
+
+    # Port range to scan during auto-discovery
+    # Format: [start_port, end_port]
+    # Default: [1968, 2000]
+    port_range: [1968, 2000]
+
+    # Timeout for each port during discovery (seconds)
+    # Range: 1-30
+    # Default: 5
+    discovery_timeout: 5
+
+  # --- Upload Settings ---
+  upload:
+    # Compress fingerprints larger than threshold before upload
+    # Saves bandwidth for large fingerprints
+    # Default: true
+    compress_large_fingerprints: true
+
+    # Size threshold for compression (in MB)
+    # Fingerprints larger than this will be compressed
+    # Range: 1-100
+    # Default: 1
+    compression_threshold_mb: 1
+
+    # Maximum number of fingerprints to keep per experiment
+    # Older fingerprints are automatically deleted
+    # Set to 0 for unlimited
+    # Range: 0-1000
+    # Default: 10
+    fingerprint_history_limit: 10
+
+    # Upload mode:
+    #   - "incremental": Only upload changed data (efficient)
+    #   - "full": Always upload complete fingerprint
+    # Default: "incremental"
+    upload_mode: "incremental"
+
+  # --- Error Handling ---
+  error_handling:
+    # If true, halt workflow when Tellus errors occur
+    # If false, log warnings and continue workflow
+    # Recommended: false for production, true for development
+    # Default: false
+    fail_on_error: false
+
+    # Logging verbosity level
+    # Options: "DEBUG", "INFO", "WARNING", "ERROR"
+    # Default: "WARNING"
+    log_level: "WARNING"
+
+    # Retry requests that fail due to network errors
+    # Default: true
+    retry_on_network_error: true
+
+    # Save fingerprints locally when upload fails
+    # Ensures data is not lost even if Tellus is unavailable
+    # Default: true
+    fallback_to_local: true
+
+# ============================================================================
+# Legacy Configuration Keys (DEPRECATED)
+# ============================================================================
+# The following keys are supported for backward compatibility but deprecated.
+# Use the structured 'tellus' section above instead.
+#
+# tellus_api_url: "http://localhost:8000"  # Use tellus.server_url instead
+# tellus_enabled: false                    # Use tellus.enabled instead

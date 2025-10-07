@@ -1,0 +1,99 @@
+# Jupyter Book Configuration
+# Learn more at https://jupyterbook.org/customize/config.html
+
+#######################################################################################
+# Book settings
+title: Snakemake Workflow Tellus Run Fingerprinting
+author: Paul Gierz
+copyright: "2025"
+logo: _static/logo.png
+exclude_patterns: [_build, Thumbs.db, .DS_Store, "**.ipynb_checkpoints"]
+
+#######################################################################################
+# Execution settings
+execute:
+  execute_notebooks: off  # Don't execute notebooks (we only have markdown)
+
+#######################################################################################
+# Parse and render settings
+parse:
+  myst_enable_extensions:
+    - amsmath
+    - colon_fence
+    - deflist
+    - dollarmath
+    - html_admonition
+    - html_image
+    - linkify
+    - replacements
+    - smartquotes
+    - substitution
+    - tasklist
+
+#######################################################################################
+# HTML-specific settings
+html:
+  favicon: _static/favicon.ico
+  use_edit_page_button: true
+  use_issues_button: true
+  use_repository_button: true
+  use_download_button: true
+  thebe: false
+  extra_footer: |
+    <p>
+    Part of the <a href="https://github.com/pgierz/tellus">Tellus</a> ecosystem.
+    </p>
+
+#######################################################################################
+# LaTeX-specific settings
+latex:
+  latex_engine: pdflatex
+  use_jupyterbook_latex: true
+
+#######################################################################################
+# Launch button settings
+launch_buttons:
+  notebook_interface: classic
+  binderhub_url: ""
+  colab_url: ""
+  thebe: false
+
+#######################################################################################
+# Repository settings
+repository:
+  url: https://github.com/pgierz/snakemake-workflow-tellus-run-fingerprint
+  path_to_book: docs
+  branch: main
+
+#######################################################################################
+# Binder settings
+binder:
+  binderhub_url: ""
+  text: "Launch binder"
+
+#######################################################################################
+# Sphinx settings
+sphinx:
+  extra_extensions:
+    - sphinx.ext.autodoc
+    - sphinx.ext.napoleon
+    - sphinx.ext.viewcode
+    - sphinx_copybutton
+    - sphinx_design
+    - sphinx_togglebutton
+  config:
+    html_theme: sphinx_book_theme
+    html_theme_options:
+      repository_url: https://github.com/pgierz/snakemake-workflow-tellus-run-fingerprint
+      repository_branch: main
+      use_repository_button: true
+      use_edit_page_button: true
+      use_issues_button: true
+      use_download_button: true
+      home_page_in_toc: true
+      show_navbar_depth: 2
+      navigation_with_keys: true
+    language: en
+    pygments_style: sphinx
+    html_show_sourcelink: false
+    copybutton_prompt_text: "$"

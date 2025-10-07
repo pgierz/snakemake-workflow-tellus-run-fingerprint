@@ -1,0 +1,46 @@
+# Registry of simulations to monitor
+# The polling daemon reads this file to know which experiments to fingerprint
+
+simulations:
+  - name: "PI_2284_r1"
+    path: "/work/ab0246/a270077/experiments/PI_2284_r1"
+    workflow_system: "esm-tools"
+    fingerprinting_path: "/work/ab0246/a270077/experiments/PI_2284_r1/.fingerprinting"
+    active: true
+    poll_interval: 300  # seconds (5 minutes)
+
+  - name: "CMIP6_historical"
+    path: "/work/ab0246/a270077/experiments/CMIP6_historical"
+    workflow_system: "esm-tools"
+    fingerprinting_path: "/work/ab0246/a270077/experiments/CMIP6_historical/.fingerprinting"
+    active: true
+    poll_interval: 300
+
+  - name: "a000_test"
+    path: "/scratch/autosubmit/a000"
+    workflow_system: "autosubmit"
+    fingerprinting_path: "/scratch/autosubmit/a000/.fingerprinting"
+    active: true
+    poll_interval: 600  # Poll less frequently
+
+  - name: "legacy_experiment"
+    path: "/archive/old_runs/legacy_exp"
+    workflow_system: "esm-tools"
+    fingerprinting_path: "/archive/old_runs/legacy_exp/.fingerprinting"
+    active: false  # Don't poll this one anymore
+
+# Daemon configuration
+daemon:
+  # Where to store aggregated fingerprints
+  central_repository: "/work/ab0246/a270077/.tellus-fingerprints"
+
+  # Tellus integration
+  tellus_api_url: "http://localhost:8000"
+  tellus_auto_register: true
+
+  # Collection strategy
+  collect_on_poll: true  # Copy fingerprints to central repo after each poll
+
+  # Logging
+  log_dir: "/work/ab0246/a270077/.tellus-polling-daemon/logs"
+  log_level: "INFO"

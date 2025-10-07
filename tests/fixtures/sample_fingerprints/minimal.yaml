@@ -1,0 +1,24 @@
+experiment_id: "TEST_MINIMAL"
+workflow_system: "esm-tools"
+run_id: "test_minimal_run_001"
+observation_start: "2025-10-07T10:00:00"
+observation_end: "2025-10-07T11:00:00"
+status: "completed"
+
+# Minimal configuration
+workflow_config:
+  model: "FESOM-2.5"
+  experiment_name: "TEST_MINIMAL"
+
+# Empty collections
+phases: []
+files: []
+errors: []
+locations:
+  - location_name: "test_local"
+    protocol: "file"
+    base_path: "/tmp/test"
+
+# Minimal metadata
+model_components: []
+code_version: "esm-tools=6.0.0"

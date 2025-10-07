@@ -1,0 +1,64 @@
+# Test configuration for ESM archival workflow
+# This configuration is used for testing the workflow
+
+experiment:
+  name: "test_experiment"
+  type: "test_esm"
+  description: "Test Earth System Model experiment for CI/CD"
+
+# Contact information
+contact:
+  lead:
+    name: "Test User"
+    orcid: "0000-0000-0000-0000"
+
+# Paths configuration
+paths:
+  root: "/tmp/test_experiment"
+  hsm_destination: "/tmp/test_hsm"
+
+# Test components with minimal configuration
+components:
+  test_atmosphere:
+    outdata:
+      path: "outdata/atmosphere"
+      block_size: 10  # Small block size for testing
+      file_patterns:
+        main: ["test_atm_*.nc"]
+        secondary: ["test_atm_diag_*.nc"]
+    restart:
+      path: "restart/atmosphere"
+      file_patterns:
+        main: ["restart_atm_*.nc"]
+
+  test_ocean:
+    outdata:
+      path: "outdata/ocean"
+      block_size: 10
+      file_patterns:
+        main: ["test_oce_*.nc"]
+
+# Archive configuration for testing
+archive:
+  compression:
+    level: 1  # Fast compression for testing
+    threads: 2
+  verification:
+    checksum_algorithm: "md5"  # Faster for testing
+    parallel_jobs: 2
+
+# HSM configuration for testing
+hsm:
+  transfer:
+    max_retries: 2
+    retry_delay: 1
+  commands:
+    upload: "cp"  # Use cp for testing instead of actual HSM commands
+    download: "cp"
+    check: "ls"
+
+# Testing flags
+testing:
+  dry_run: false
+  skip_hsm: true  # Skip actual HSM operations in tests
+  use_test_data: true

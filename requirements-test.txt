@@ -1,0 +1,20 @@
+# Testing Framework Dependencies
+# Install with: pip install -r requirements-test.txt
+
+# Core testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# HTTP mocking
+respx>=0.20.0
+httpx>=0.24.0
+
+# YAML support (for fixtures)
+pyyaml>=6.0
+
+# Fixtures and utilities
+pytest-mock>=3.11.1
+
+# Optional: for advanced testing
+# pytest-timeout>=2.1.0  # Timeout protection
+# pytest-xdist>=3.3.1    # Parallel test execution

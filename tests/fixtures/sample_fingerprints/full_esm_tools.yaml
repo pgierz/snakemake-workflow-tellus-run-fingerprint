@@ -1,0 +1,150 @@
+experiment_id: "PI_2284_r1"
+workflow_system: "esm-tools"
+run_id: "PI_2284_r1_run_20251007"
+observation_start: "2025-10-07T10:00:00"
+observation_end: "2025-10-07T14:30:00"
+status: "running"
+
+# Full workflow configuration
+workflow_config:
+  model: "FESOM-2.5"
+  experiment_name: "PI_2284_r1"
+  general:
+    experiment_name: "PI_2284_r1"
+    esm_tools_version: "6.0.0"
+    base_dir: "/work/ab0246/a270077"
+  components:
+    fesom:
+      version: "2.5"
+      resolution: "CORE2"
+      time_step: 900
+    echam6:
+      version: "6.3.05p2"
+      resolution: "T63"
+
+# Workflow execution phases
+phases:
+  - phase_id: "prepare"
+    name: "Preparation"
+    status: "COMPLETED"
+    start_time: "2025-10-07T10:05:00"
+    end_time: "2025-10-07T10:10:00"
+    dependencies: []
+    log_files:
+      - "/work/ab0246/a270077/PI_2284_r1/run_20251007/prepare.log"
+    exit_code: 0
+
+  - phase_id: "compute"
+    name: "Model Computation"
+    status: "RUNNING"
+    start_time: "2025-10-07T10:15:00"
+    end_time: null
+    dependencies: ["prepare"]
+    log_files:
+      - "/work/ab0246/a270077/PI_2284_r1/run_20251007/PI_2284_r1_compute_20251007_12345.log"
+    exit_code: null
+
+  - phase_id: "postprocess"
+    name: "Post-processing"
+    status: "PENDING"
+    start_time: null
+    end_time: null
+    dependencies: ["compute"]
+    log_files: []
+    exit_code: null
+
+# Observed output files
+files:
+  - path: "/work/ab0246/a270077/PI_2284_r1/outdata/fesom/PI_2284_r1_fesom_20250101.nc"
+    classification: "OUTPUT"
+    component: "fesom"
+    size_bytes: 1024000
+    checksum: "abc123def456"
+    temporal_info:
+      format: "daily"
+      year: 2025
+      month: 1
+      day: 1
+      date: "2025-01-01"
+    location_name: "experiment_local"
+    first_seen: "2025-10-07T12:00:00"
+    last_modified: "2025-10-07T12:00:00"
+
+  - path: "/work/ab0246/a270077/PI_2284_r1/outdata/fesom/PI_2284_r1_fesom_20250102.nc"
+    classification: "OUTPUT"
+    component: "fesom"
+    size_bytes: 1048576
+    checksum: "xyz789abc123"
+    temporal_info:
+      format: "daily"
+      year: 2025
+      month: 1
+      day: 2
+      date: "2025-01-02"
+    location_name: "experiment_local"
+    first_seen: "2025-10-07T13:00:00"
+    last_modified: "2025-10-07T13:00:00"
+
+  - path: "/work/ab0246/a270077/PI_2284_r1/restart/fesom/restart_PI_2284_r1_20250101.nc"
+    classification: "RESTART"
+    component: "fesom"
+    size_bytes: 512000
+    checksum: "restart123"
+    location_name: "experiment_local"
+    first_seen: "2025-10-07T12:30:00"
+    last_modified: "2025-10-07T12:30:00"
+
+  - path: "/pool/data/AWICM/FESOM2/MESHES/CORE2/mesh.nc"
+    classification: "INPUT"
+    component: "fesom"
+    size_bytes: 2048000
+    checksum: "mesh456"
+    location_name: "pool_directory"
+    first_seen: "2025-10-07T10:05:00"
+    last_modified: "2024-01-01T00:00:00"
+
+# Storage locations
+locations:
+  - location_name: "experiment_local"
+    protocol: "file"
+    base_path: "/work/ab0246/a270077/PI_2284_r1"
+    metadata:
+      type: "experiment_root"
+      filesystem: "lustre"
+      quota_gb: 1000
+
+  - location_name: "pool_directory"
+    protocol: "file"
+    base_path: "/pool/data"
+    metadata:
+      type: "input_pool"
+      shared: true
+
+# Model components
+model_components:
+  - "fesom"
+  - "echam6"
+
+# Version information
+code_version: "esm-tools=6.0.0, fesom=2.5, echam6=6.3.05p2"
+
+# Environment information
+environment:
+  hostname: "levante.dkrz.de"
+  user: "a270077"
+  working_directory: "/work/ab0246/a270077/PI_2284_r1"
+  slurm_job_id: "12345678"
+
+# Git information
+git_info:
+  commit: "abc123def456789"
+  branch: "main"
+  is_dirty: false
+
+# Errors (empty for successful run)
+errors: []
+
+# Metrics
+start_time: "2025-10-07T10:00:00"
+end_time: "2025-10-07T14:30:00"
+workflow_version: "1.0.0"

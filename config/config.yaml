@@ -1,0 +1,146 @@
+# Configuration template for ESM archival workflow
+# Adapt this to your specific experiment and model setup
+#
+# NOTE: This config schema is for HSM archival workflows, NOT for per-simulation
+# fingerprinting deployment. For per-simulation deployment config, see the examples in:
+# - docs/guides/quick_start.md
+# - docs/deployment/per_simulation.md
+# - polling-daemon/setup_simulation.sh (auto-generated config)
+#
+# Per-simulation deployment uses a different schema with top-level keys:
+# experiments, output_dir, state_dir, log_dir, enable_remote_deployment, tellus_api_url
+
+experiment:
+  name: "example_experiment"
+  type: "esm_experiment"
+  description: "Example Earth System Model experiment for archival"
+
+metadata:
+  creator:
+    name: "Your Name"
+    orcid: "0000-0000-0000-0000"
+  organization:
+    name: "Your Institution"
+    ror: "your-ror-id"
+  license: "https://creativecommons.org/licenses/by/4.0/"
+  keywords:
+    - climate modeling
+    - archival
+    - data management
+
+paths:
+  root: "/path/to/experiment/data"
+  archive_host: "your.hsm.host"
+  archive: "archive/hsm"
+  hsm_destination: "/hs/projects/your-project/{experiment.type}/{experiment.name}"
+
+# Configure your model components - examples for common ESM models
+components:
+  # Example: ECHAM6 atmospheric model
+  echam6:
+    outdata:
+      path: "outdata/echam6"
+      block_size: 100 # years per archive
+      date_pattern: "_(\\d{8})\\.(nc|grb)$" # Extract YYYYMMDD from filename
+      date_format: "%Y%m%d"
+      file_patterns:
+        main: ["{experiment.name}_echam6_*.nc"]
+        monthly: ["{experiment.name}_echam6_*_mm_*.nc"]
+    restart:
+      path: "restart/echam6"
+      block_size: 100
+      date_pattern: "_(\\d{8})\\.nc$"
+      date_format: "%Y%m%d"
+      file_patterns:
+        restart: ["restart_{experiment.name}_*.nc"]
+
+  # Example: OpenIFS atmospheric model
+  openifs:
+    outdata:
+      path: "outdata/openifs"
+      block_size: 100
+      date_pattern: "_(\\d{8})\\.(nc|grb)$"
+      date_format: "%Y%m%d"
+      file_patterns:
+        main: ["{experiment.name}_openifs_*.nc", "{experiment.name}_openifs_*.grb"]
+
+  # Example: FESOM ocean model
+  fesom:
+    outdata:
+      path: "outdata/fesom"
+      block_size: 100
+      date_pattern: "_(\\d{8})\\.nc$"
+      date_format: "%Y%m%d"
+      file_patterns:
+        main: ["{experiment.name}_fesom_*.nc"]
+        restart: ["fesom_restart_{experiment.name}_*.nc"]
+
+  # Example: MPIOM ocean model
+  mpiom:
+    outdata:
+      path: "outdata/mpiom"
+      block_size: 100
+      date_pattern: "_(\\d{8})_\\d{8}\\.(nc|grb)$"
+      date_format: "%Y%m%d"
+      file_patterns:
+        main: ["{experiment.name}_mpiom_*.nc"]
+        restart: ["RESTART_{experiment.name}_*"]
+
+  # Example: JSBACH land model
+  jsbach:
+    outdata:
+      path: "outdata/jsbach"
+      block_size: 100
+      date_pattern: "_(\\d{6})\\.(grb|nc)$"
+      date_format: "%Y%m"
+      file_patterns:
+        main: ["{experiment.name}_jsbach_*.grb"]
+        restart: ["restart_{experiment.name}_*.nc"]
+
+  # Example: Generic model component
+  your_model:
+    outdata:
+      path: "outdata/your_model"
+      block_size: 100
+      date_pattern: "_(\\d{8})\\.nc$"  # Customize for your naming
+      date_format: "%Y%m%d"            # Customize for your date format
+      file_patterns:
+        output_type1: ["your_model_type1_*.nc"]
+        output_type2: ["your_model_type2_*.nc"]
+      static_patterns:
+        auxiliary: ["auxiliary_files_*", "metadata_*"]
+
+# Static folders (not time-dependent)
+static:
+  - bin
+  - input
+  - scripts
+  - log
+  - work
+  - forcing
+  - auxiliary
+
+time_range:
+  start_year: 1850  # First year of simulation
+  end_year: 2100    # Last year of simulation
+
+archive_settings:
+  compression: gzip
+  parallel_jobs: 4
+  verify_tarballs: true
+  checksum: true
+  max_archive_size_gb: 50  # Split archives larger than this
+
+# Catalog configuration for metadata
+catalog:
+  base_url: "https://data.your-institution.org/experiments/{experiment.type}/{experiment.name}"
+  institution: "Your Institution Name"
+  model: "Your ESM Model Name"
+  variable_tables_dir: "variable_tables"
+
+# Archive host configuration
+archive:
+  host: "your.hsm.host"
+  user: "your_username"
+  base_path: "/hs/projects/your-project"
+  transfer_protocol: "rsync"  # Default to rsync for broad compatibility

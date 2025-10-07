@@ -1,0 +1,127 @@
+# HPC Production Configuration Template
+#
+# Optimized for production HPC environments (e.g., Levante, Mistral)
+# Features:
+#   - Explicit configuration (no auto-discovery)
+#   - SSL verification enabled
+#   - Robust error handling with retries
+#   - Efficient upload with compression
+#
+# Usage:
+#   cp config/config.yaml.hpc-production config/config.yaml
+#   Edit: Set your experiment paths and Tellus URL
+#   Set environment: export TELLUS_API_KEY="your-production-key"
+
+# ============================================================================
+# Experiment Configuration
+# ============================================================================
+
+experiments:
+  PI_2284_r1:
+    workflow_system: "esm-tools"
+    path: ".."  # Parent directory (per-simulation deployment)
+    description: "Pre-industrial control run"
+
+  # Add more experiments as needed
+  # CMIP6_historical:
+  #   workflow_system: "esm-tools"
+  #   path: "/work/ab0246/a270077/experiments/CMIP6_historical"
+  #   description: "CMIP6 historical simulation"
+
+# ============================================================================
+# Core Settings
+# ============================================================================
+
+output_dir: "fingerprints"
+state_dir: ".watcher_state"
+log_dir: "logs"
+enable_remote_deployment: false
+
+# Poll every 5 minutes (production default)
+poll_interval_seconds: 300
+
+# ============================================================================
+# Tellus Integration - HPC Production Settings
+# ============================================================================
+
+tellus:
+  # IMPORTANT: Set to true to enable Tellus uploads
+  enabled: true
+
+  # REQUIRED: Replace with your production Tellus URL
+  # Examples:
+  #   - DKRZ: "https://tellus.dkrz.de/api/v1"
+  #   - Custom: "https://tellus.example.com/api/v1"
+  server_url: "https://tellus.dkrz.de/api/v1"
+
+  authentication:
+    # API key from environment variable (REQUIRED)
+    # Set before running: export TELLUS_API_KEY="your-production-key"
+    api_key_env_var: "TELLUS_API_KEY"
+
+    # NEVER put production API keys directly in config files
+    # api_key: null
+
+  connection:
+    # Longer timeout for busy HPC systems
+    timeout: 30
+
+    # More retries for reliability
+    retry_attempts: 5
+
+    # Longer delays for production
+    retry_delay: 2.0
+    retry_backoff: 2.0
+
+    # Always verify SSL in production
+    verify_ssl: true
+
+  discovery:
+    # Never auto-discover in production - always use explicit server_url
+    auto_discover: false
+    port_range: [1968, 2000]
+    discovery_timeout: 5
+
+  upload:
+    # Compress to save network bandwidth
+    compress_large_fingerprints: true
+    compression_threshold_mb: 1
+
+    # Keep substantial history
+    fingerprint_history_limit: 50
+
+    # Upload only changes (efficient for large experiments)
+    upload_mode: "incremental"
+
+  error_handling:
+    # Don't halt workflow on Tellus errors
+    # Log warnings and continue - experiment is priority
+    fail_on_error: false
+
+    # Production logging (less verbose)
+    log_level: "WARNING"
+
+    # Retry network errors (HPC networks can be flaky)
+    retry_on_network_error: true
+
+    # Always save locally as backup
+    fallback_to_local: true
+
+# ============================================================================
+# HPC-Specific Notes
+# ============================================================================
+#
+# 1. Paths: Use absolute paths for experiments not in parent directory
+#
+# 2. API Key: Set in your ~/.bashrc or job script:
+#    export TELLUS_API_KEY="your-key"
+#
+# 3. Polling Daemon: For continuous monitoring, use systemd or cron:
+#    */5 * * * * cd /work/experiments/.fingerprinting && snakemake poll_status_all
+#
+# 4. Logging: Check logs regularly:
+#    tail -f logs/*/poll_status.log
+#
+# 5. Network: Adjust timeout/retry if you have slow network:
+#    tellus.connection.timeout: 60
+#    tellus.connection.retry_attempts: 10

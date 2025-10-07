@@ -1,0 +1,200 @@
+name: Quarterly Documentation Audit
+
+# Run quarterly on the first day of each quarter, before tag creation, or manually
+on:
+  schedule:
+    # First day of January, April, July, October at 9 AM UTC
+    - cron: '0 9 1 1,4,7,10 *'
+  push:
+    tags:
+      - 'v*'  # Trigger on version tags (v1.0.0, v2.1.3, etc.)
+  workflow_dispatch:  # Allow manual triggering
+    inputs:
+      audit_scope:
+        description: 'Audit scope (full, quick, or custom)'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - quick
+          - custom
+
+jobs:
+  documentation-audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install anthropic pyyaml
+
+      - name: Determine audit trigger
+        id: trigger
+        run: |
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            echo "type=pre-release" >> $GITHUB_OUTPUT
+            echo "tag=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          elif [[ "${{ github.event_name }}" == "schedule" ]]; then
+            echo "type=quarterly" >> $GITHUB_OUTPUT
+            echo "tag=" >> $GITHUB_OUTPUT
+          else
+            echo "type=manual" >> $GITHUB_OUTPUT
+            echo "tag=" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create audit issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const triggerType = '${{ steps.trigger.outputs.type }}';
+            const tag = '${{ steps.trigger.outputs.tag }}';
+
+            let title, priority, body;
+
+            if (triggerType === 'pre-release') {
+              title = `🚨 PRE-RELEASE Documentation Audit - ${tag}`;
+              priority = 'CRITICAL';
+              body = `## Pre-Release Documentation Audit for ${tag}
+
+              **⚠️ CRITICAL: This audit was triggered by tag creation. Documentation MUST be reviewed before release.**
+
+              A version tag (\`${tag}\`) was just created. Before this release goes live, the documentation must be verified to ensure:
+              - All new features since last release are documented
+              - Implementation status is accurate
+              - Warnings about unimplemented features are current
+              - Code examples work with this version
+              - CHANGELOG.md is updated
+
+              ### Pre-Release Checklist
+
+              - [ ] **BLOCKER**: Run full documentation audit (all 13 agents)
+              - [ ] **BLOCKER**: Update [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md)
+              - [ ] **BLOCKER**: Update [CHANGELOG.md](../docs/changelog.md) with release notes
+              - [ ] Verify all code examples work with ${tag}
+              - [ ] Remove warnings for features completed in this release
+              - [ ] Check that API documentation matches this release
+              - [ ] Update version numbers in documentation
+              - [ ] Build documentation and verify no errors
+
+              ### DO NOT PROCEED WITH RELEASE UNTIL:
+
+              ✅ All blockers above are resolved
+              ✅ Documentation audit passes with no critical issues
+              ✅ This issue is closed as "completed"
+
+              ### Quick Audit Command
+
+              \`\`\`bash
+              # Run comprehensive pre-release audit
+              claude-code "Run a comprehensive pre-release documentation audit for tag ${tag}:
+              1. Run all 13 documentation audit agents
+              2. Verify CHANGELOG.md is updated for ${tag}
+              3. Verify IMPLEMENTATION_STATUS.md is current
+              4. Check all code examples work
+              5. Update version numbers in docs
+              6. Report any blockers before release"
+              \`\`\`
+
+              cc @pgierz`;
+            } else if (triggerType === 'quarterly') {
+              title = '📋 Quarterly Documentation Audit - ' + new Date().toISOString().split('T')[0];
+              priority = 'NORMAL';
+              body = `## Automated Documentation Audit
+
+              This is the quarterly automated documentation audit for the \`snakemake-workflow-tellus-run-fingerprint\` project.
+
+              ### Checklist
+
+              - [ ] Review [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) - is it up to date?
+              - [ ] Check for new Python files without docstrings
+              - [ ] Verify code examples in documentation still work
+              - [ ] Check for new features that need documentation
+              - [ ] Review warnings about unimplemented features - any now implemented?
+              - [ ] Check for broken internal links
+              - [ ] Verify external links still work
+              - [ ] Review user feedback/issues for documentation gaps
+
+              ### Recommended Actions
+
+              1. Run the documentation audit agents (see \`docs/maintenance/DOCUMENTATION_AUDIT_PROCESS.md\`)
+              2. Update \`IMPLEMENTATION_STATUS.md\` with any changes
+              3. Add docstrings to any new Python files
+              4. Update documentation for newly implemented features
+              5. Remove warnings for features now completed
+
+              ### Agent Audit Commands
+
+              Use Claude Code to run specialized documentation audit agents:
+
+              \`\`\`bash
+              # Quick check (1 agent, ~5 minutes)
+              claude-code "Run a quick documentation audit checking for missing docstrings and broken links"
+
+              # Full audit (13 agents, ~30 minutes)
+              claude-code "Run the complete documentation audit process as documented in DOCUMENTATION_AUDIT_PROCESS.md"
+              \`\`\`
+
+              ### Context
+
+              - **Last full audit**: [See previous audit issue]
+              - **Project phase**: Early development
+              - **Documentation coverage**: ~98% (as of last audit)
+
+              cc @pgierz`;
+            } else {
+              title = '📋 Manual Documentation Audit - ' + new Date().toISOString().split('T')[0];
+              priority = 'NORMAL';
+              body = `## Manual Documentation Audit
+
+              This documentation audit was triggered manually.
+
+              ### Checklist
+
+              - [ ] Review [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md)
+              - [ ] Check for new Python files without docstrings
+              - [ ] Verify code examples in documentation still work
+              - [ ] Check for new features that need documentation
+              - [ ] Review warnings about unimplemented features
+              - [ ] Check for broken links
+              - [ ] Review user feedback for documentation gaps
+
+              ### Agent Audit Commands
+
+              \`\`\`bash
+              # Run appropriate audit level
+              claude-code "Run documentation audit as described in DOCUMENTATION_AUDIT_PROCESS.md"
+              \`\`\`
+
+              cc @pgierz`;
+            }
+
+            const labels = triggerType === 'pre-release'
+              ? ['documentation', 'release-blocker', 'critical']
+              : ['documentation', 'maintenance', 'automated'];
+
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: title,
+              body: body,
+              labels: labels
+            });
+
+            console.log('Created issue:', issue.data.html_url);
+
+      - name: Comment with audit guidance
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // This would be enhanced to actually run some automated checks
+            // For now, it creates an issue for manual review
+            console.log('Documentation audit issue created - manual review recommended');

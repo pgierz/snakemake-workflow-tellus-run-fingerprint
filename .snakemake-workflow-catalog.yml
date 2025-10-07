@@ -1,0 +1,46 @@
+name: snakemake-workflow-esm-archival
+description: |
+  A flexible Snakemake workflow for archiving Earth System Model (ESM) experiment data to
+  Hierarchical Storage Management (HSM) systems. Works with any climate model components
+  and file formats, supporting temporal grouping, compression, verification, and bidirectional
+  data flows for both archival and restoration.
+authors:
+  - Paul Gierz
+keywords:
+  - earth system model
+  - climate science
+  - data archival
+  - hierarchical storage management
+  - hsm
+  - tape storage
+  - data management
+  - climate model
+  - echam
+  - fesom
+  - mpiom
+  - openifs
+  - nemo
+  - jsbach
+  - data compression
+  - backup
+usage:
+  mandatory-flags:
+    desc: |
+      # Configuration
+
+      Edit the `config/config.yaml` file to specify your experiment details.
+      The workflow is fully configurable for any ESM setup.
+
+      # Archive data to HSM
+
+      snakemake --cores all --use-conda all
+
+      # Restore data from HSM
+
+      snakemake --cores all --use-conda restore_all
+    flags:
+      - "--cores"
+      - "--use-conda"
+  software-stack-deployment:
+    conda: true
+  report: false

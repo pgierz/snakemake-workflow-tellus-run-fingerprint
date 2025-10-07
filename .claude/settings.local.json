@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/pgierz/Code/github.com/pgierz/tellus/**)",
+      "Read(//Users/pgierz/Code/github.com/pgierz/**)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "Bash(python3:*)",
+      "Bash(python:*)",
+      "Bash(cat:*)",
+      "Bash(for file in guides/tellus_quickstart.md guides/tellus_integration.md guides/tellus_usage.md guides/tellus_troubleshooting.md api/tellus_client.md)",
+      "Bash(do if [ -f \"$file\" ])",
+      "Bash(then echo \"OK: $file\")",
+      "Bash(else echo \"MISSING: $file\")",
+      "Bash(fi)",
+      "Bash(done)",
+      "Bash(grep:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
